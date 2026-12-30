@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BarChart3, History, PhoneCall, Sparkles } from 'lucide-react'
 import { CallStage } from './components/CallStage'
+import { ControlPanel } from './components/ControlPanel'
 import { LiveTranscript } from './components/LiveTranscript'
 import { useVoiceCall } from './hooks/useVoiceCall'
-import { API_URL } from './lib/config'
-import { appendCallToHistory, loadCallHistory, loadVoiceSettings } from './lib/storage'
+import { API_URL, FALLBACK_VOICES } from './lib/config'
+import {
+  appendCallToHistory,
+  loadCallHistory,
+  loadVoiceSettings,
+  resetVoiceSettingsStorage,
+  saveVoiceSettings,
+} from './lib/storage'
 
 const TABS = [
   { id: 'call', label: 'Live Call', icon: PhoneCall },
@@ -14,7 +21,8 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('call')
-  const [voiceSettings] = useState(() => loadVoiceSettings())
+  const [voiceSettings, setVoiceSettings] = useState(() => loadVoiceSettings())
+  const [voices, setVoices] = useState(FALLBACK_VOICES)
   const [callHistory, setCallHistory] = useState(() => loadCallHistory())
   const [orders, setOrders] = useState([])
 
@@ -30,9 +38,34 @@ export default function App() {
     }
   }, [])
 
+  const fetchVoices = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/voices`)
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data.voices) && data.voices.length > 0) {
+          setVoices(data.voices)
+        }
+      }
+    } catch {
+      // Keep fallback voices
+    }
+  }, [])
+
   useEffect(() => {
     fetchOrders()
-  }, [fetchOrders])
+    fetchVoices()
+  }, [fetchOrders, fetchVoices])
+
+  const handleSettingsChange = useCallback((next) => {
+    setVoiceSettings(next)
+    saveVoiceSettings(next)
+  }, [])
+
+  const handleSettingsReset = useCallback(() => {
+    const defaults = resetVoiceSettingsStorage()
+    setVoiceSettings(defaults)
+  }, [])
 
   const handleCallCompleted = useCallback((entry) => {
     const updated = appendCallToHistory(entry)
@@ -95,7 +128,7 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {activeTab === 'call' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7 space-y-6">
               <CallStage
                 inCall={call.inCall}
@@ -114,22 +147,19 @@ export default function App() {
               />
             </div>
 
-            <div className="lg:col-span-5">
-              <div className="bg-white rounded-2xl border border-[#E8E2DA] shadow-sm p-6 text-sm text-stone-600 space-y-2">
-                <h3 className="font-semibold text-[#1E2421]">
-                  Voice Control Panel &amp; Test Helper
-                </h3>
-                <p className="text-xs text-stone-500">
-                  Coming next in Steps 4 &amp; 5 — your live speed, tone, voice preview,
-                  language, reply length, custom instructions, and sample orders panel will
-                  appear right here.
+            <div className="lg:col-span-5 space-y-6">
+              <ControlPanel
+                settings={voiceSettings}
+                voices={voices}
+                inCall={call.inCall}
+                onChange={handleSettingsChange}
+                onReset={handleSettingsReset}
+              />
+              {orders.length > 0 && (
+                <p className="text-[11px] text-center text-stone-400">
+                  Backend connected · {orders.length} demo orders ready (Test Helper table coming in Step 5)
                 </p>
-                {orders.length > 0 && (
-                  <p className="text-xs text-emerald-700 pt-2">
-                    Connected to backend · {orders.length} demo orders loaded.
-                  </p>
-                )}
-              </div>
+              )}
             </div>
           </div>
         )}
