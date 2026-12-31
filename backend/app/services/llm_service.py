@@ -47,7 +47,7 @@ def _generate_reply_sync(
                 tools=TOOL_DEFINITIONS,
                 tool_choice="auto",
                 temperature=0.35,
-                max_tokens=320 if voice_settings.reply_length == "Short" else 550,
+                max_tokens=700 if voice_settings.reply_length == "Short" else 1000,
             )
 
             msg = response.choices[0].message
@@ -211,7 +211,7 @@ Transcript:
             ],
             response_format={"type": "json_object"},
             temperature=0.1,
-            max_tokens=250,
+            max_tokens=700,
         )
         parsed = json.loads(response.choices[0].message.content or "{}")
         fallback["customer_intent"] = parsed.get("customer_intent", fallback["customer_intent"])

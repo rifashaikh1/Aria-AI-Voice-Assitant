@@ -5,6 +5,7 @@ import { CallStage } from './components/CallStage'
 import { ControlPanel } from './components/ControlPanel'
 import { HandoffCard } from './components/HandoffCard'
 import { LiveTranscript } from './components/LiveTranscript'
+import { ManagerDashboard } from './components/ManagerDashboard'
 import { TestHelper } from './components/TestHelper'
 import { useVoiceCall } from './hooks/useVoiceCall'
 import { API_URL, FALLBACK_VOICES } from './lib/config'
@@ -219,9 +220,10 @@ export default function App() {
         )}
 
         {activeTab === 'dashboard' && (
-          <div className="bg-white rounded-2xl border border-[#E8E2DA] shadow-sm p-8 text-center text-stone-500 text-sm">
-            Manager Dashboard (Section 4) will be wired in Step 6.
-          </div>
+          <ManagerDashboard
+            history={callHistory}
+            onOpenCall={openCallInHistory}
+          />
         )}
       </main>
     </div>
